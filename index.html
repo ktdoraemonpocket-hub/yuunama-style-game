@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>破壊神さま、出番です！ 〜魔物たちの生態系ダンジョン〜</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app-container">
+        <!-- ヘッダー -->
+        <header>
+            <div class="logo-area">
+                <h1 class="game-title">破壊神さま、出番です！</h1>
+                <p class="game-subtitle">〜魔物たちの生態系ダンジョン〜</p>
+            </div>
+            <div class="global-stats">
+                <button id="open-guide-btn" class="guide-btn">
+                    <span class="label">GUIDE</span>
+                    <span class="value">📖 生態ガイド</span>
+                </button>
+                <div class="stat-box" id="wave-display">
+                    <span class="label">WAVE</span>
+                    <span class="value" id="current-wave">1</span>
+                </div>
+                <div class="stat-box" id="score-display">
+                    <span class="label">SCORE</span>
+                    <span class="value" id="current-score">00000</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- メインコンテンツ領域 -->
+        <main>
+            <!-- 左側：ゲームキャンバスと操作パネル -->
+            <section class="game-column">
+                <div class="canvas-wrapper">
+                    <canvas id="game-canvas" width="960" height="640"></canvas>
+                    
+                    <!-- スタート/オーバーレイ画面 -->
+                    <div id="game-overlay" class="overlay active">
+                        <div class="overlay-content">
+                            <h2 class="overlay-title">破壊神のツルハシ</h2>
+                            <p class="overlay-desc">土を掘り、生態系を築き、攻め寄せる勇者を撃退せよ！</p>
+                            <button id="start-btn" class="menu-btn">ゲーム開始</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作ツールバー -->
+                <div class="toolbar">
+                    <button id="tool-dig" class="tool-btn active" data-tool="dig">
+                        <span class="tool-icon">⛏️</span>
+                        <span class="tool-label">掘る (D / 1)</span>
+                    </button>
+                    <button id="tool-poke" class="tool-btn" data-tool="poke">
+                        <span class="tool-icon">👈</span>
+                        <span class="tool-label">つつく (P / 2)</span>
+                    </button>
+                    <button id="tool-move" class="tool-btn" data-tool="move">
+                        <span class="tool-icon">👑</span>
+                        <span class="tool-label">魔王移動 (M / 3)</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 右側：ステータス、図鑑、ゲームログ -->
+            <section class="sidebar-column">
+                <!-- ステータスパネル -->
+                <div class="panel status-panel">
+                    <h3 class="panel-title">ダンジョン状況</h3>
+                    
+                    <!-- 掘削パワー -->
+                    <div class="status-item">
+                        <div class="status-header">
+                            <span class="status-label">⛏️ 掘削パワー</span>
+                            <span class="status-value"><span id="dig-power-num">500</span> / <span id="max-dig-power-num">500</span></span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div id="dig-power-bar" class="progress-bar dig-power" style="width: 100%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 魔王の状況 -->
+                    <div class="status-item">
+                        <div class="status-header">
+                            <span class="status-label">👑 魔王の体力</span>
+                            <span class="status-value"><span id="overlord-hp-num">100</span>%</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div id="overlord-hp-bar" class="progress-bar overlord-hp" style="width: 100%;"></div>
+                        </div>
+                        <div id="overlord-status-text" class="status-subtext state-safe">状態: 安全 (迷宮の奥深く)</div>
+                    </div>
+
+                    <!-- 勇者接近ゲージ -->
+                    <div class="status-item">
+                        <div class="status-header">
+                            <span class="status-label">⚔️ 勇者侵入まで</span>
+                            <span class="status-value" id="hero-timer">30s</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div id="hero-timer-bar" class="progress-bar hero-timer" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 生態系図鑑 -->
+                <div class="panel encyclopedia-panel">
+                    <h3 class="panel-title">魔物生態図鑑</h3>
+                    <div class="encyclopedia-list">
+                        <!-- コケ -->
+                        <div class="ency-item">
+                            <div class="ency-header">
+                                <span class="ency-icon" style="color: #4ef037;">■</span>
+                                <span class="ency-name">コケ (養分系: 植物)</span>
+                            </div>
+                            <div class="ency-body">
+                                養分の土を掘ると誕生。周囲の土から養分を吸って繁殖する。虫の主食。
+                            </div>
+                        </div>
+                        <!-- 虫 -->
+                        <div class="ency-item">
+                            <div class="ency-header">
+                                <span class="ency-icon" style="color: #ffdd44;">●</span>
+                                <span class="ency-name">ダンジョン虫 (養分系: 幼虫/羽虫)</span>
+                            </div>
+                            <div class="ency-body">
+                                コケを食べて成長。サナギを経て羽虫になり、卵を産み落とす。トカゲの主食。
+                            </div>
+                        </div>
+                        <!-- トカゲ -->
+                        <div class="ency-item">
+                            <div class="ency-header">
+                                <span class="ency-icon" style="color: #ff5533;">▲</span>
+                                <span class="ency-name">トカゲ男 (養分系: 捕食者)</span>
+                            </div>
+                            <div class="ency-body">
+                                虫を捕食して生きる強力な戦士。満腹になると卵を産む。戦闘能力が高い。
+                            </div>
+                        </div>
+                        <!-- エレメンタル -->
+                        <div class="ency-item">
+                            <div class="ency-header">
+                                <span class="ency-icon" style="color: #cc33ff;">◆</span>
+                                <span class="ency-name">精霊 (魔分系: 魔法生物)</span>
+                            </div>
+                            <div class="ency-body">
+                                魔分土を掘ると誕生。浮遊して移動し、勇者に魔法で遠距離攻撃を行う。
+                            </div>
+                        </div>
+                        <!-- ゴーレム -->
+                        <div class="ency-item">
+                            <div class="ency-header">
+                                <span class="ency-icon" style="color: #00ccff;">■</span>
+                                <span class="ency-name">ゴーレム (魔分系: 防衛者)</span>
+                            </div>
+                            <div class="ency-body">
+                                高濃度の魔分土から誕生。極めて遅いが、圧倒的な防御力と攻撃力を持つ壁役。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ログメッセージ -->
+                <div class="panel log-panel">
+                    <h3 class="panel-title">ダンジョン日誌</h3>
+                    <div id="log-content" class="log-content">
+                        <div class="log-message system">破壊神さまが降臨されました。</div>
+                        <div class="log-message system">ツルハシで土を掘り、魔王を守るダンジョンを作ってください。</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 生態ガイド・モーダル -->
+    <div id="guide-modal" class="modal-overlay">
+        <div class="modal-window">
+            <header class="modal-header">
+                <h2 class="modal-header-title">📖 破壊神のための生態ガイド & 攻略マニュアル</h2>
+                <button id="close-guide-btn" class="close-modal-btn">&times;</button>
+            </header>
+            <div class="modal-body">
+                <section class="modal-section">
+                    <h3>1. 土壌資源（養分・魔分）の溜め方</h3>
+                    <p>土を掘ると、その土に含まれていた養分や魔分は<strong>隣接する掘られていない土へ等分されて移動</strong>し、蓄積（濃縮）されます。</p>
+                    <div class="tip-box">
+                        <strong>💡 濃縮の具体例</strong>
+                        <p>養分が 30 ある土を掘ったとき、隣接する掘られていない土が2マスだけなら、それぞれに 15 ずつ養分が加算されます。ジグザグに掘ったり、袋小路を作ることで養分を濃縮し、より強力な魔物を生み出せます。</p>
+                    </div>
+                    <p>また、魔物や勇者が死亡すると、そのマスの周囲の土へ資源が還元されます。特に<strong>勇者が死亡すると大量の魔分が蓄積</strong>されます。</p>
+                </section>
+                
+                <section class="modal-section">
+                    <h3>2. 魔物誕生の基準値（必要資源）</h3>
+                    <table class="guide-table">
+                        <thead>
+                            <tr>
+                                <th>資源タイプ</th>
+                                <th>必要値</th>
+                                <th>誕生する魔物</th>
+                                <th>特徴・役割</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="color:#2ed573; font-weight: bold;">養分</td>
+                                <td>10〜34</td>
+                                <td><strong>コケ</strong></td>
+                                <td>自律移動し、壁から養分を「吸収」して別の壁へ「放出」する運搬の役割を持つ。虫の主食。</td>
+                            </tr>
+                            <tr>
+                                <td style="color:#2ed573; font-weight: bold;">養分</td>
+                                <td>35〜69</td>
+                                <td><strong>中コケ</strong></td>
+                                <td>コケの強化版。より速く移動し、一度の養分輸送量も多い。</td>
+                            </tr>
+                            <tr>
+                                <td style="color:#2ed573; font-weight: bold;">養分</td>
+                                <td>70〜100</td>
+                                <td><strong>巨大コケ</strong></td>
+                                <td>コケの最高峰。高い生命力と移動力を持ち、移動中に花を咲かせる。</td>
+                            </tr>
+                            <tr>
+                                <td style="color:#a55eea; font-weight: bold;">魔分</td>
+                                <td>10〜34</td>
+                                <td><strong>精霊</strong></td>
+                                <td>壁をすり抜け浮遊する。遠距離魔法攻撃。</td>
+                            </tr>
+                            <tr>
+                                <td style="color:#a55eea; font-weight: bold;">魔分</td>
+                                <td>35〜69</td>
+                                <td><strong>上級精霊</strong></td>
+                                <td>精霊の強化版。高威力・長射程。</td>
+                            </tr>
+                            <tr>
+                                <td style="color:#a55eea; font-weight: bold;">魔分</td>
+                                <td>70〜100</td>
+                                <td><strong>ゴーレム</strong></td>
+                                <td>超高HPと高攻撃力を持つ、最強の壁役。</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section class="modal-section">
+                    <h3>3. 生態系（食物連鎖）と「間引き」</h3>
+                    <p>養分系魔物には食物連鎖があります：</p>
+                    <div class="ecosystem-flow">
+                        <strong>コケ (直進移動 & 養分の吸収/放出) ➔ ダンジョン虫 (コケを食べてサナギ・羽化・産卵) ➔ トカゲ男 (虫を食べる)</strong>
+                    </div>
+                    <p>コケは「壁にぶつかるまで真っ直ぐ進む」という性質を持ち、這い回りながら養分を別の壁へ移し替えていきます。トカゲ男が増えすぎるとエサ（虫）を食べ尽くして餓死してしまうため、増えすぎたトカゲ男は「つつく」ツールで間引いて養分を土に還元しましょう。</p>
+                </section>
+                
+                <section class="modal-section">
+                    <h3>4. 攻略の極意</h3>
+                    <ul class="guide-list">
+                        <li><strong>魔王の緊急避難</strong>: 勇者が魔王に迫ったら、「魔王移動」ツールで別の安全な通路へ移動させましょう。</li>
+                        <li><strong>防衛ラインの構築</strong>: ゴーレムを通路に配置し、その後ろから精霊に攻撃させるキルゾーンを作ると効果的です。</li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- JSファイルの読み込み -->
+    <script src="effects.js"></script>
+    <script src="dungeon.js"></script>
+    <script src="entities.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
